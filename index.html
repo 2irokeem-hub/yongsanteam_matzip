@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#ff6b35" />
+  <title>마포구 맛집 리스트 (실시간 공유)</title>
+  <style>
+    :root {
+      --primary: #ff6b35;
+      --primary-dark: #e85a24;
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #222222;
+      --sub: #666666;
+      --border: #e5e8eb;
+      --naver: #03c75a;
+      --kakao: #fee500;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: calc(80px + env(safe-area-inset-bottom));
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+
+    .header-badges {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .sync-badge {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      background: #e7f5ff;
+      color: #1971c2;
+    }
+
+    .sync-badge.ok {
+      background: #ebfbee;
+      color: #2b8a3e;
+    }
+
+    .sync-badge.local {
+      background: #fff4e6;
+      color: #d9480f;
+    }
+
+    .count-badge {
+      font-size: 0.8rem;
+      background: #fff0ea;
+      color: var(--primary-dark);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      background: #f9fafb;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+      background: #fff;
+    }
+
+    .filters {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 10px 0 2px;
+      scrollbar-width: none;
+    }
+
+    .filters::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--sub);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 12px 16px;
+    }
+
+    .list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .place-name {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .tag {
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #f1f3f5;
+      color: #495057;
+      font-weight: 600;
+    }
+
+    .tag.area {
+      background: #e7f5ff;
+      color: #1971c2;
+    }
+
+    .tag.visited {
+      background: #ebfbee;
+      color: #2b8a3e;
+    }
+
+    .rating {
+      color: #f59f00;
+      font-weight: 700;
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+
+    .menu {
+      font-size: 0.88rem;
+      color: var(--text);
+      margin: 4px 0;
+    }
+
+    .memo {
+      font-size: 0.85rem;
+      color: var(--sub);
+      margin: 4px 0 10px;
+      line-height: 1.4;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .btn-link {
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .btn-naver {
+      background: var(--naver);
+      color: #fff;
+    }
+
+    .btn-kakao {
+      background: var(--kakao);
+      color: #191919;
+    }
+
+    .btn-small {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--sub);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .btn-delete {
+      margin-left: auto;
+      color: #e03131;
+      border-color: #ffc9c9;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--sub);
+      padding: 40px 16px;
+      font-size: 0.95rem;
+    }
+
+    .fab {
+      position: fixed;
+      right: 20px;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 20px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(255, 107, 53, 0.35);
+      cursor: pointer;
+      z-index: 30;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: #fff;
+      border-radius: 18px 18px 0 0;
+      padding: 20px 18px calc(24px + env(safe-area-inset-bottom));
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal h2 {
+      margin: 0 0 14px;
+      font-size: 1.1rem;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: var(--sub);
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-cancel {
+      background: #f1f3f5;
+      color: var(--text);
+      border: none;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-naver-check {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--naver);
+      text-decoration: none;
+    }
+
+    .btn-naver-check:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-top">
+      <h1>🍽️ 마포구 맛집 리스트</h1>
+      <div class="header-badges">
+        <span class="sync-badge local" id="syncBadge">연결 확인중</span>
+        <span class="count-badge" id="countBadge">0곳</span>
+      </div>
+    </div>
+    <input type="text" class="search-input" id="searchInput" placeholder="가게명, 메뉴, 한줄평 검색..." />
+    <div class="filters" id="areaFilters"></div>
+    <div class="filters" id="categoryFilters"></div>
+  </header>
+
+  <main>
+    <div class="list" id="placeList"></div>
+  </main>
+
+  <button class="fab" id="openModalBtn">+ 맛집 추가</button>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h2 id="modalTitle">새 맛집 추가</h2>
+      <form id="placeForm">
+        <input type="hidden" id="editId" />
+        <div class="form-group">
+          <label>가게명 *</label>
+          <input type="text" id="name" required placeholder="예: 을밀대 평양냉면" />
+          <a id="naverQuickSearch" class="btn-naver-check" href="https://map.naver.com/" target="_blank" rel="noopener">🔍 네이버지도에서 검색해보기</a>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>동네</label>
+            <select id="area">
+              <option value="상암">상암</option>
+              <option value="합정">합정</option>
+              <option value="망원">망원</option>
+              <option value="홍대">홍대</option>
+              <option value="연남">연남</option>
+              <option value="공덕">공덕</option>
+              <option value="마포역">마포역</option>
+              <option value="염리">염리</option>
+              <option value="기타">기타</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>카테고리</label>
+            <select id="category">
+              <option value="한식">한식</option>
+              <option value="일식">일식</option>
+              <option value="중식">중식</option>
+              <option value="양식">양식</option>
+              <option value="술집/이자카야">술집/이자카야</option>
+              <option value="카페/디저트">카페/디저트</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>별점</label>
+            <select id="rating">
+              <option value="5">★★★★★ (5.0)</option>
+              <option value="4.5">★★★★☆ (4.5)</option>
+              <option value="4">★★★★ (4.0)</option>
+              <option value="3.5">★★★☆ (3.5)</option>
+              <option value="3">★★★ (3.0)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>방문 여부</label>
+            <select id="visited">
+              <option value="false">가볼 곳</option>
+              <option value="true">가본 곳</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>추천 메뉴</label>
+          <input type="text" id="menu" placeholder="예: 물냉면, 녹두전" />
+        </div>
+        <div class="form-group">
+          <label>한줄평 / 팁</label>
+          <textarea id="memo" rows="2" placeholder="예: 점심 피크시간 웨이팅 있음"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" id="cancelBtn">취소</button>
+          <button type="submit" class="btn-primary">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase Realtime Database SDK (Compat 버전) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <script>
+    // =========================================================================
+    // [여기 딱 한 줄만 수정하시면 실시간 공유가 작동합니다!]
+    // 아래 따옴표 안에 본인 Firebase Realtime Database 주소를 붙여넣으세요. (끝에 / 제외)
+    // 예: const FIREBASE_DB_URL = "https://my-project-default-rtdb.asia-southeast1.firebasedatabase.app";
+    // =========================================================================
+    const FIREBASE_DB_URL = "https://yongsanteam-default-rtdb.firebaseio.com";
+
+    const DB_PATH = "mapo_food_list";
+    const AREAS = ["전체", "상암", "합정", "망원", "홍대", "연남", "공덕", "마포역", "염리", "기타"];
+    const CATEGORIES = ["전체", "한식", "일식", "중식", "양식", "술집/이자카야", "카페/디저트"];
+    const STORAGE_KEY = "mapo_food_list_v3";
+
+    const DEFAULT_DATA = [
+      { id: "mapo_1", name: "을밀대", area: "염리", category: "한식", rating: "4.5", visited: false, menu: "평양냉면, 녹두전", memo: "마포구 대표 평양냉면 노포" },
+      { id: "mapo_2", name: "마포진짜원조최대포", area: "공덕", category: "한식", rating: "4.5", visited: false, menu: "돼지갈비, 소금구이", memo: "공덕역 근처 유명한 노포 고깃집" },
+      { id: "mapo_3", name: "옥동식", area: "합정", category: "한식", rating: "4.5", visited: false, menu: "돼지곰탕", memo: "깔끔한 국물의 1인 곰탕 전문점" },
+      { id: "mapo_4", name: "오레노라멘", area: "합정", category: "일식", rating: "4.5", visited: false, menu: "토리파이탄라멘", memo: "진한 닭육수 라멘 맛집" },
+      { id: "mapo_5", name: "최강금돈까스", area: "합정", category: "일식", rating: "4.5", visited: false, menu: "등심돈까스, 상등심돈까스", memo: "웨이팅 있는 두툼한 일식 돈까스" },
+      { id: "mapo_6", name: "소이연남", area: "연남", category: "양식", rating: "4.5", visited: false, menu: "소고기국수, 쏨땀", memo: "연남동 대표 태국 쌀국수 전문점" },
+      { id: "mapo_7", name: "하하", area: "연남", category: "중식", rating: "4.5", visited: false, menu: "가지볶음, 군만두", memo: "가지볶음과 군만두가 유명한 중식당" },
+      { id: "mapo_8", name: "태양식당", area: "망원", category: "한식", rating: "4.0", visited: false, menu: "갈릭새우플레이트, 짜글이", memo: "망원동에서 오래 사랑받는 식사 맛집" },
+      { id: "mapo_9", name: "프릳츠 도화점", area: "마포역", category: "카페/디저트", rating: "4.5", visited: false, menu: "아메리카노, 크루아상", memo: "한옥 감성의 베이커리 카페" },
+      { id: "mapo_10", name: "진미식당", area: "공덕", category: "한식", rating: "4.5", visited: false, menu: "간장게장 정식", memo: "방문 전 예약 권장하는 간장게장 맛집" },
+      { id: "mapo_11", name: "코끼리분식", area: "마포역", category: "한식", rating: "4.0", visited: false, menu: "즉석떡볶이", memo: "추억의 스타일 즉석떡볶이 노포" },
+      { id: "mapo_12", name: "마포원조떡볶이", area: "마포역", category: "한식", rating: "4.0", visited: false, menu: "떡볶이, 김밥, 순대", memo: "마포역 근처 가성비 좋은 분식집" }
+    ];
+
+    let places = [];
+    let selectedArea = "전체";
+    let selectedCategory = "전체";
+    let useFirebase = false;
+    let dbRef = null;
+
+    const syncBadge = document.getElementById("syncBadge");
+
+    function initApp() {
+      const isConfigured = FIREBASE_DB_URL && FIREBASE_DB_URL.startsWith("https://") && !FIREBASE_DB_URL.includes("여기에_");
+
+      if (isConfigured && typeof firebase !== "undefined") {
+        try {
+          firebase.initializeApp({ databaseURL: FIREBASE_DB_URL });
+          dbRef = firebase.database().ref(DB_PATH);
+          useFirebase = true;
+          syncBadge.textContent = "실시간 연결중";
+          syncBadge.className = "sync-badge";
+
+          dbRef.on("value", (snapshot) => {
+            const val = snapshot.val();
+            if (val && typeof val === "object") {
+              places = Object.values(val).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+              syncBadge.textContent = "실시간 동기화";
+              syncBadge.className = "sync-badge ok";
+              renderList();
+            } else {
+              // DB가 비어있으면 기본 12곳 데이터를 최초 1회 업로드
+              const initObj = {};
+              DEFAULT_DATA.forEach((item, idx) => {
+                initObj[item.id] = { ...item, updatedAt: Date.now() - idx * 1000 };
+              });
+              dbRef.set(initObj);
+            }
+          }, (err) => {
+            console.error("Firebase 오류:", err);
+            fallbackToLocal("권한/주소 확인필요");
+          });
+        } catch (e) {
+          console.error(e);
+          fallbackToLocal("연결 오류(로컬)");
+        }
+      } else {
+        fallbackToLocal("로컬 모드(URL 미입력)");
+      }
+    }
+
+    function fallbackToLocal(label) {
+      useFirebase = false;
+      syncBadge.textContent = label;
+      syncBadge.className = "sync-badge local";
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try { places = JSON.parse(saved); } catch (e) { places = [...DEFAULT_DATA]; }
+      } else {
+        places = [...DEFAULT_DATA];
+      }
+      renderList();
+    }
+
+    function saveEntry(entry) {
+      entry.updatedAt = Date.now();
+      if (useFirebase && dbRef) {
+        dbRef.child(entry.id).set(entry).catch(() => {
+          alert("저장에 실패했습니다. Firebase 보안 규칙(읽기/쓰기 권한)을 확인해주세요.");
+        });
+      } else {
+        const idx = places.findIndex(p => p.id === entry.id);
+        if (idx !== -1) places[idx] = entry;
+        else places.unshift(entry);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(places));
+        renderList();
+      }
+    }
+
+    function removeEntry(id) {
+      if (useFirebase && dbRef) {
+        dbRef.child(id).remove().catch(() => {
+          alert("삭제에 실패했습니다. Firebase 보안 규칙을 확인해주세요.");
+        });
+      } else {
+        places = places.filter(p => p.id !== id);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(places));
+        renderList();
+      }
+    }
+
+    function renderFilters() {
+      const areaEl = document.getElementById("areaFilters");
+      areaEl.innerHTML = AREAS.map(a =>
+        `<button class="chip ${selectedArea === a ? "active" : ""}" onclick="setArea('${a}')">${a}</button>`
+      ).join("");
+
+      const catEl = document.getElementById("categoryFilters");
+      catEl.innerHTML = CATEGORIES.map(c =>
+        `<button class="chip ${selectedCategory === c ? "active" : ""}" onclick="setCategory('${c}')">${c}</button>`
+      ).join("");
+    }
+
+    function setArea(area) {
+      selectedArea = area;
+      renderFilters();
+      renderList();
+    }
+
+    function setCategory(cat) {
+      selectedCategory = cat;
+      renderFilters();
+      renderList();
+    }
+
+    function renderList() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const filtered = places.filter(p => {
+        const matchArea = selectedArea === "전체" || p.area === selectedArea;
+        const matchCat = selectedCategory === "전체" || p.category === selectedCategory;
+        const matchQ = !q ||
+          (p.name || "").toLowerCase().includes(q) ||
+          (p.menu || "").toLowerCase().includes(q) ||
+          (p.memo || "").toLowerCase().includes(q);
+        return matchArea && matchCat && matchQ;
+      });
+
+      document.getElementById("countBadge").textContent = `${filtered.length}곳`;
+      const listEl = document.getElementById("placeList");
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="empty">등록된 맛집이 없습니다.<br>우측 하단 <b>+ 맛집 추가</b> 버튼으로 등록해 보세요!</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(p => {
+        const query = encodeURIComponent(`마포구 ${p.area} ${p.name}`);
+        const naverUrl = `https://map.naver.com/p/search/${query}`;
+        const kakaoUrl = `https://map.kakao.com/link/search/${query}`;
+        return `
+          <div class="card">
+            <div class="card-header">
+              <h3 class="place-name">${escapeHtml(p.name)}</h3>
+              <span class="rating">★ ${p.rating}</span>
+            </div>
+            <div class="tags">
+              <span class="tag area">${escapeHtml(p.area)}</span>
+              <span class="tag">${escapeHtml(p.category)}</span>
+              <span class="tag ${p.visited ? "visited" : ""}">${p.visited ? "가본 곳" : "가볼 곳"}</span>
+            </div>
+            ${p.menu ? `<div class="menu"><b>추천:</b> ${escapeHtml(p.menu)}</div>` : ""}
+            ${p.memo ? `<div class="memo">${escapeHtml(p.memo)}</div>` : ""}
+            <div class="card-actions">
+              <a class="btn-link btn-naver" href="${naverUrl}" target="_blank" rel="noopener">네이버지도</a>
+              <a class="btn-link btn-kakao" href="${kakaoUrl}" target="_blank" rel="noopener">카카오맵</a>
+              <button class="btn-small" onclick="openEdit('${p.id}')">수정</button>
+              <button class="btn-small btn-delete" onclick="deletePlace('${p.id}')">삭제</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    const modal = document.getElementById("modalBackdrop");
+    const form = document.getElementById("placeForm");
+    const nameInput = document.getElementById("name");
+    const areaInput = document.getElementById("area");
+    const naverQuickSearch = document.getElementById("naverQuickSearch");
+
+    function updateQuickSearchLink() {
+      const nameVal = nameInput.value.trim();
+      const areaVal = areaInput.value;
+      const q = encodeURIComponent(nameVal ? `마포구 ${areaVal} ${nameVal}` : `마포구 ${areaVal} 맛집`);
+      naverQuickSearch.href = `https://map.naver.com/p/search/${q}`;
+    }
+
+    nameInput.addEventListener("input", updateQuickSearchLink);
+    areaInput.addEventListener("change", updateQuickSearchLink);
+
+    document.getElementById("openModalBtn").onclick = () => {
+      document.getElementById("modalTitle").textContent = "새 맛집 추가";
+      form.reset();
+      document.getElementById("editId").value = "";
+      updateQuickSearchLink();
+      modal.classList.add("open");
+    };
+
+    document.getElementById("cancelBtn").onclick = () => modal.classList.remove("open");
+    modal.onclick = (e) => { if (e.target === modal) modal.classList.remove("open"); };
+
+    function openEdit(id) {
+      const p = places.find(item => item.id === id);
+      if (!p) return;
+      document.getElementById("modalTitle").textContent = "맛집 수정";
+      document.getElementById("editId").value = p.id;
+      document.getElementById("name").value = p.name;
+      document.getElementById("area").value = p.area;
+      document.getElementById("category").value = p.category;
+      document.getElementById("rating").value = p.rating;
+      document.getElementById("visited").value = String(p.visited);
+      document.getElementById("menu").value = p.menu || "";
+      document.getElementById("memo").value = p.memo || "";
+      updateQuickSearchLink();
+      modal.classList.add("open");
+    }
+
+    function deletePlace(id) {
+      if (!confirm("이 맛집을 삭제할까요?")) return;
+      removeEntry(id);
+    }
+
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const editId = document.getElementById("editId").value;
+      const entry = {
+        id: editId || "mapo_" + Date.now(),
+        name: document.getElementById("name").value.trim(),
+        area: document.getElementById("area").value,
+        category: document.getElementById("category").value,
+        rating: document.getElementById("rating").value,
+        visited: document.getElementById("visited").value === "true",
+        menu: document.getElementById("menu").value.trim(),
+        memo: document.getElementById("memo").value.trim()
+      };
+
+      saveEntry(entry);
+      modal.classList.remove("open");
+    };
+
+    document.getElementById("searchInput").addEventListener("input", renderList);
+
+    renderFilters();
+    initApp();
+  </script>
+</body>
+</html>
